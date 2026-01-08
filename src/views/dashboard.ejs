@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Rail Call-Out Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <style>
+    :root{
+      --bg:#0b0d10;
+      --card:#12161c;
+      --card2:#0f1319;
+      --ink:#e9eef4;
+      --muted:#9bb0c2;
+      --line:#202630;
+      --brand:#f6c423;
+      --ok:#1ea672;
+      --warn:#e7a03c;
+      --err:#d23f3f;
+      --chip:#1b222c;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+
+    body{ background:var(--bg); color:var(--ink); }
+    .container-max{ max-width: 1400px; }
+
+    .cardx{
+      background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,0)) , var(--card);
+      border:1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .cardx-header{
+      display:flex; align-items:center; justify-content:space-between; gap:.75rem;
+      padding: 14px 16px;
+      border-bottom:1px solid var(--line);
+    }
+    .cardx-body{ padding: 14px 16px; }
+
+    .title{ font-size: 20px; font-weight: 700; letter-spacing:.2px; margin:0; }
+    .subtitle{ color:var(--muted); margin:0; font-size: 13px; }
+    .muted{ color:var(--muted); }
+    .smallmono{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size:12px; }
+
+    .pill{
+      display:inline-flex; align-items:center; gap:.45rem;
+      padding:.25rem .6rem; border-radius:999px;
+      background: var(--chip);
+      border:1px solid var(--line);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .dot{ width:8px; height:8px; border-radius:50%; display:inline-block; }
+    .dotHackney{ background: var(--brand); }
+    .dotMPV{ background: #6cb2ff; }
+    .dotLive{ background: var(--ok); }
+
+    .form-label{
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 6px;
+    }
+    .form-control, select.form-control{
+      background: var(--card2) !important;
+      border:1px solid var(--line) !important;
+      color: var(--ink) !important;
+      border-radius: 12px !important;
+      padding: 10px 12px !important;
+    }
+    .form-control:focus, select.form-control:focus{
+      border-color: rgba(246,196,35,.55) !important;
+      box-shadow: 0 0 0 .2rem rgba(246,196,35,.12) !important;
+    }
+
+    .btn{ border-radius: 12px; }
+    .btn-brand{
+      background: var(--brand);
+      border-color: var(--brand);
+      color:#111;
+      font-weight: 700;
+    }
+    .btn-brand:hover{ filter: brightness(0.95); }
+    .btn-soft{
+      background: transparent;
+      border:1px solid var(--line);
+      color: var(--ink);
+    }
+    .btn-soft:hover{ border-color: rgba(246,196,35,.4); }
+
+    .table{ color:var(--ink); margin:0; }
+    .table thead th{
+      color: var(--muted);
+      border-bottom:1px solid var(--line);
+      font-weight:600;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .06em;
+      padding-top: 12px;
+      padding-bottom: 12px;
+    }
+    .table td, .table th{ border-color: var(--line); vertical-align: middle; }
+    .rownum{ color: var(--muted); width:42px; }
+    .driverMain{ font-weight: 700; }
+    .driverSub{ color: var(--muted); font-size: 12px; }
+    .nowrap{ white-space: nowrap; }
+
+    .actionBadge{
+      display:inline-flex; align-items:center; gap:.35rem;
+      padding:.18rem .55rem; border-radius:999px; font-size:12px;
+      background: var(--chip); border:1px solid var(--line);
+    }
+    .dotAdd{ background: var(--ok); }
+    .dotRemove{ background: var(--err); }
+    .dotAllocate{ background: var(--warn); }
+
+    .btn-action{ padding:3px 7px !important; font-size:11px !important; border-radius:8px !important; line-height:1.2 !important; min-width:78px; }
+    .btn-allocate{ background:#0f7a4a !important; border:1px solid #0f7a4a !important; color:#ffffff !important; font-weight:800 !important; }
+    .btn-allocate:hover{ border-color: rgba(30,166,114,1); }
+    .btn-remove{ background:#8b1d1d !important; border:1px solid #8b1d1d !important; color:#ffffff !important; font-weight:800 !important; }
+    .btn-remove:hover{ border-color: rgba(210,63,63,1); }
+
+    .addStrip{
+      background: rgba(246,196,35,.06);
+      border:1px solid rgba(246,196,35,.25);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .dangerZone{ border:2px solid var(--err); }
+    .dangerTitle{ color:#ff6b6b; font-weight: 700; }
+
+.rowHover:hover{ background: rgba(255,255,255,.03); }
+.driverMain{ font-weight:700; }
+.telPill{ display:inline-flex; align-items:center; padding:3px 10px; border-radius:999px; background:#1b222c; border:1px solid rgba(255,255,255,.25); color:#ffffff; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; font-size:14px; font-weight:800; }
+.telLabel{ color: rgba(255,255,255,.65); font-size:12px; }
+.btn-action{ padding:3px 7px !important; font-size:11px !important; border-radius:8px !important; line-height:1.2 !important; min-width:78px; }
+.btn-allocate{ background:#0f7a4a !important; border:1px solid #0f7a4a !important; color:#ffffff !important; font-weight:800 !important; }
+.btn-remove{ background:#8b1d1d !important; border:1px solid #8b1d1d !important; color:#ffffff !important; font-weight:800 !important; }
+.btn-allocate:hover,.btn-remove:hover{ filter: brightness(1.05); }
+
+
+/* --- Readability / polish overrides --- */
+body{ font-size:16px; }
+.cardx{ box-shadow: 0 18px 50px rgba(0,0,0,.35); }
+.title{ font-weight:800; letter-spacing:.2px; }
+.subtitle{ font-size:13px; }
+
+.table{ font-size:15px; }
+.table td, .table th{ padding: 12px 12px; }
+.table thead th{ font-size:12px; text-transform:uppercase; letter-spacing:.8px; }
+.table tbody tr{ border-bottom:1px solid rgba(255,255,255,.06); }
+.table tbody tr:last-child{ border-bottom:none; }
+
+.driverMain{ font-size:15px; font-weight:800; }
+.driverSub{ margin-top:6px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.smallmono{ font-size:12px; }
+
+.pill{ font-size:12px; padding:4px 10px; }
+
+/* Action buttons: compact, consistent width */
+.actionsCell{ white-space:nowrap; }
+.actionsCell form{ display:inline-block; margin-left:8px; }
+.actionsCell form:first-child{ margin-left:0; }
+
+/* Make index column more legible */
+.idxCell{ font-weight:700; color: rgba(255,255,255,.70); }
+
+/* Improve section separation */
+.sectionHead{ display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:10px; }
+
+
+/* --- Uniform control sizing --- */
+.form-control, select.form-control{ height: 40px; }
+.btn{ height: 40px; display:inline-flex; align-items:center; justify-content:center; }
+.btn-action{ height: 30px !important; } /* list row actions compact */
+.actionsCell form{ vertical-align: middle; }
+
+
+/* Add driver / Autocab spacing */
+.form-label{ font-weight:700; color: rgba(255,255,255,.78); margin-bottom:6px; }
+.autocabPanel{
+  background: rgba(255,255,255,.03);
+  border: 1px solid rgba(255,255,255,.08);
+  border-radius: 14px;
+  padding: 14px;
+}
+
+
+/* Form sizing */
+.form-control{ font-size:14px; }
+select.form-control{ height:44px; }
+input.form-control{ height:44px; }
+
+.btnRow form{ display:inline-block; margin:0; }
+.btnRow button{ white-space:nowrap; }
+</style>
+</head>
+
+<body>
+  <div class="container container-max py-4">
+
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <div>
+        <h1 class="title mb-1">Rail Call-Out Dashboard</h1>
+        <p class="subtitle">Hackneys first. MPVs used if you need more vehicles.</p>
+      </div>
+
+      <div class="d-flex align-items-center gap-2">
+        <span class="pill"><span class="dot dotLive"></span>Refresh: 5s (pauses while typing) • All controls are on this page</span>
+
+<% if (controlsMasterEnabled) { %>
+  <form method="POST" action="/admin/controls/visibility" style="display:inline">
+    <input type="hidden" name="visible" value="<%= controlsVisible ? 'false' : 'true' %>" />
+    <button class="btn btn-soft btn-sm"><%= controlsVisible ? 'Hide Controls' : 'Show Controls' %></button>
+  </form>
+<% } %>
+<a href="/logs" class="btn btn-soft btn-sm">Full Logs</a>
+
+      </div>
+    </div>
+
+    <!-- Add Driver (single form for both lists) -->
+    <div class="addStrip mb-3">
+      <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="pill"><span class="dot dotHackney"></span>Hackneys</span>
+            <span class="pill"><span class="dot dotMPV"></span>MPVs</span>
+          </div>
+          <div class="muted">Add a driver to either list in one step.</div>
+<% if (autocabSyncEnabled) { %>
+  <div class="mt-2 muted">
+    Autocab active drivers: select a driver to auto-fill name and telephone (server-side).
+  </div>
+  <div class="row g-2 mt-2" id="autocabRow" class="autocabPanel">
+    <div class="col-12 col-lg-10">
+      <select id="autocabSelect" class="form-control">
+        <option value="">Loading active drivers…</option>
+      </select>
+      <div class="muted smallmono mt-1" id="autocabStatus"></div>
+    </div>
+  </div>
+  <form method="POST" action="/admin/autocab/sync" class="mt-2">
+    <button class="btn btn-outline-warning btn-sm">Sync driver details from Autocab into local DB</button>
+  </form>
+<% } %>
+
+
+        </div>
+
+        
+<form method="POST" action="/add" id="addDriverForm" class="mt-3">
+  <input type="hidden" name="next" value="/dashboard" />
+  <div class="row g-3 align-items-end">
+    <div class="col-12 col-lg-3">
+      <label class="form-label">Add to list</label>
+      <select name="list" class="form-control" required>
+        <option value="hackneys">Hackneys</option>
+        <option value="mpvs">MPVs</option>
+      </select>
+    </div>
+
+    <div class="col-12 col-lg-2">
+      <label class="form-label">Callsign</label>
+      <input name="callsign" class="form-control" placeholder="e.g. 401" autocomplete="off" required>
+    </div>
+
+    <div class="col-12 col-lg-4">
+      <label class="form-label">Driver name</label>
+      <input name="name" class="form-control" placeholder="e.g. John Smith" autocomplete="off" required>
+    </div>
+
+    <div class="col-12 col-lg-3">
+      <label class="form-label">Telephone</label>
+      <input name="telephone" class="form-control" placeholder="e.g. 07xxx xxxxxx" autocomplete="off">
+    </div>
+
+    <div class="col-12">
+      <button class="btn btn-warning w-100" type="submit">Add driver to list</button>
+    </div>
+  </div>
+</form>
+
+      </div>
+    </div>
+
+
+<!-- Controls (env-gated) -->
+<% if (controlsMasterEnabled && controlsVisible) { %>
+  <div class="cardx mb-3">
+    <div class="cardx-header">
+      <div>
+        <div class="title" style="font-size:16px;">Controls</div>
+        <div class="subtitle">Toggle features (stored in MongoDB).</div>
+      </div>
+      <span class="pill"><span class="dot dotLive"></span>Enabled</span>
+    </div>
+    <div class="cardx-body">
+      <form method="POST" action="/admin/settings" class="row g-2 align-items-end">
+        <div class="col-12 col-lg-5">
+          <label class="form-label">Import (XLSX)</label>
+          <select name="allowImport" class="form-control">
+            <option value="true" <%= allowImport ? 'selected' : '' %>>On</option>
+            <option value="false" <%= !allowImport ? 'selected' : '' %>>Off</option>
+          </select>
+        </div>
+        <div class="col-12 col-lg-5">
+          <label class="form-label">Clear Database</label>
+          <select name="allowClear" class="form-control">
+            <option value="true" <%= allowClear ? 'selected' : '' %>>On</option>
+            <option value="false" <%= !allowClear ? 'selected' : '' %>>Off</option>
+          </select>
+        </div>
+        <div class="col-12 col-lg-2 d-grid">
+          <button class="btn btn-brand">Save</button>
+        </div>
+      </form>
+      <div class="muted smallmono mt-2">Requires <span class="smallmono">CONTROLS_ENABLED=true</span>.</div>
+    </div>
+  </div>
+<% } %>
+
+    <!-- XLSX Import (env gated) -->
+    <% if (allowImport) { %>
+      <div class="cardx mb-3">
+        <div class="cardx-header">
+          <div>
+            <div class="title" style="font-size:16px;">Import from XLSX</div>
+            <div class="subtitle">Upload a spreadsheet to populate a list (Callsign + Name columns).</div>
+          </div>
+          <span class="pill"><span class="dot dotLive"></span>Enabled</span>
+        </div>
+        <div class="cardx-body">
+          <div class="d-flex flex-wrap gap-2 mb-2">
+            <a class="btn btn-soft btn-sm" href="/admin/template/hackneys" target="_blank" rel="noopener">Download Hackneys template</a>
+            <a class="btn btn-soft btn-sm" href="/admin/template/mpvs" target="_blank" rel="noopener">Download MPVs template</a>
+          </div>
+
+          <div class="row g-2">
+            <div class="col-12 col-lg-6">
+              <form method="POST" action="/admin/import/hackneys" enctype="multipart/form-data" class="d-flex gap-2 align-items-end flex-wrap">
+                <div style="min-width:260px; flex:1;">
+                  <label class="form-label">Import to Hackneys</label>
+                  <input type="file" name="file" accept=".xlsx" class="form-control" required>
+                </div>
+                <button class="btn btn-brand">Upload</button>
+              </form>
+            </div>
+
+            <div class="col-12 col-lg-6">
+              <form method="POST" action="/admin/import/mpvs" enctype="multipart/form-data" class="d-flex gap-2 align-items-end flex-wrap">
+                <div style="min-width:260px; flex:1;">
+                  <label class="form-label">Import to MPVs</label>
+                  <input type="file" name="file" accept=".xlsx" class="form-control" required>
+                </div>
+                <button class="btn btn-brand">Upload</button>
+              </form>
+            </div>
+          </div>
+
+          <div class="muted smallmono mt-2">
+            Accepted column names include: Callsign / CallSign / CALLSIGN and Name / Driver / Driver Name.
+          </div>
+        </div>
+      </div>
+    <% } %>
+
+    <div class="row g-3">
+      <!-- Hackneys -->
+      <div class="col-12 col-lg-6">
+        <div class="cardx">
+          <div class="cardx-header">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="pill"><span class="dot dotHackney"></span>Hackneys</span>
+                <span class="muted smallmono"><%= hackneys.length %> in list</span>
+              </div>
+              <div class="subtitle mt-1">Call in top-to-bottom. Allocate moves driver to bottom.</div>
+            </div>
+</div>
+
+          <div class="cardx-body">
+            <div class="table-responsive">
+              <table class="table table-sm align-middle">
+                <thead>
+                  <tr class="rowHover">
+                    <th style="width:52px;">#</th>
+                    <th>Driver</th>
+                    <th class="text-end" style="width:210px;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (!hackneys.length) { %>
+                    <tr class="rowHover"><td colspan="3" class="muted">No hackneys in the list.</td></tr>
+                  <% } %>
+
+                  <% hackneys.forEach((i, idx) => { %>
+                    <tr class="rowHover">
+                      <td class="rownum"><%= idx + 1 %></td>
+                      <td>
+                        <div class="driverMain"><%= i.driverId.callsign %> — <%= i.driverId.name %></div>
+                        <div class="driverSub smallmono"> <span class="telLabel">Tel</span> <span class="telPill"><%= (i.driverId.telephone && String(i.driverId.telephone).trim()) ? i.driverId.telephone : "-" %></span> <span class="telLabel">• Queue</span> <span class="smallmono muted"><%= idx + 1 %></span></div>
+                      </td>
+                      <td class="text-end actionsCell">
+                        <form method="POST" action="/allocate/<%= i._id %>" style="display:inline">
+                          <input type="hidden" name="next" value="/dashboard" /><button class="btn btn-action btn-allocate">Allocate → bottom</button>
+                        </form>
+                        <form method="POST" action="/remove/<%= i._id %>" style="display:inline">
+                          <input type="hidden" name="next" value="/dashboard" /><button class="btn btn-action btn-remove">Delete</button>
+                        </form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MPVs -->
+      <div class="col-12 col-lg-6">
+        <div class="cardx">
+          <div class="cardx-header">
+            <div>
+              <div class="d-flex align-items-center gap-2">
+                <span class="pill"><span class="dot dotMPV"></span>MPVs</span>
+                <span class="muted smallmono"><%= mpvs.length %> in list</span>
+              </div>
+              <div class="subtitle mt-1">Overflow list if you need more vehicles.</div>
+            </div>
+</div>
+
+          <div class="cardx-body">
+            <div class="table-responsive">
+              <table class="table table-sm align-middle">
+                <thead>
+                  <tr class="rowHover">
+                    <th style="width:52px;">#</th>
+                    <th>Driver</th>
+                    <th class="text-end" style="width:210px;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (!mpvs.length) { %>
+                    <tr class="rowHover"><td colspan="3" class="muted">No MPVs in the list.</td></tr>
+                  <% } %>
+
+                  <% mpvs.forEach((i, idx) => { %>
+                    <tr class="rowHover">
+                      <td class="rownum"><%= idx + 1 %></td>
+                      <td>
+                        <div class="driverMain"><%= i.driverId.callsign %> — <%= i.driverId.name %></div>
+                        <div class="driverSub smallmono"> <span class="telLabel">Tel</span> <span class="telPill"><%= (i.driverId.telephone && String(i.driverId.telephone).trim()) ? i.driverId.telephone : "-" %></span> <span class="telLabel">• Queue</span> <span class="smallmono muted"><%= idx + 1 %></span></div>
+                      </td>
+                      <td class="text-end actionsCell">
+                        <form method="POST" action="/allocate/<%= i._id %>" style="display:inline">
+                          <input type="hidden" name="next" value="/dashboard" /><button class="btn btn-action btn-allocate">Allocate → bottom</button>
+                        </form>
+                        <form method="POST" action="/remove/<%= i._id %>" style="display:inline">
+                          <input type="hidden" name="next" value="/dashboard" /><button class="btn btn-action btn-remove">Delete</button>
+                        </form>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Activity -->
+      <div class="col-12">
+        <div class="cardx">
+          <div class="cardx-header">
+            <div>
+              <h2 class="title" style="font-size:16px;">Recent Activity</h2>
+              <div class="subtitle">Latest 100 actions (UK time).</div>
+            </div>
+            <span class="pill"><span class="dot dotLive"></span>Live feed</span>
+          </div>
+
+          <div class="cardx-body">
+            <div class="table-responsive">
+              <table class="table table-sm table-striped align-middle">
+                <thead>
+                  <tr class="rowHover">
+                    <th class="nowrap" style="width:200px;">Time (UK)</th>
+                    <th style="width:140px;">Action</th>
+                    <th style="width:90px;">List</th>
+                    <th>Driver</th>
+                    <th>What happened</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% if (!logs.length) { %>
+                    <tr class="rowHover"><td colspan="5" class="muted">No activity yet.</td></tr>
+                  <% } %>
+
+                  <% logs.forEach(l => { %>
+                    <tr class="rowHover">
+                      <td class="smallmono muted nowrap">
+                        <%= new Date(l.ts).toLocaleString('en-GB', {
+                          day: '2-digit',
+                          month: '2-digit',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                          second: '2-digit'
+                        }) %>
+                      </td>
+
+                      <td>
+                        <% if (l.action === 'ADD') { %>
+                          <span class="actionBadge"><span class="dot dotAdd"></span>ADD</span>
+                        <% } else if (l.action === 'REMOVE') { %>
+                          <span class="actionBadge"><span class="dot dotRemove"></span>REMOVE</span>
+                        <% } else if (l.action === 'ALLOCATE') { %>
+                          <span class="actionBadge"><span class="dot dotAllocate"></span>ALLOCATE</span>
+                        <% } else if (l.action === 'IMPORT') { %>
+                          <span class="actionBadge"><span class="dot dotAdd"></span>IMPORT</span>
+                        <% } else { %>
+                          <span class="actionBadge"><span class="dot"></span><%= l.action %></span>
+                        <% } %>
+                      </td>
+
+                      <td class="muted"><%= l.listType %></td>
+
+                      <td>
+                        <% if (l.action === 'IMPORT') { %>
+                          <span class="driverMain">Spreadsheet import</span>
+                        <% } else { %>
+                          <span class="driverMain"><%= l.callsignSnapshot %></span> — <%= l.nameSnapshot %>
+                        <% } %>
+                      </td>
+
+                      <td class="muted">
+                        <% if (l.action === 'ALLOCATE') { %>
+                          Allocated and moved to bottom of the <strong><%= l.listType %></strong> list.
+                          <% if (l.meta && (l.meta.from || l.meta.to)) { %>
+                            <span class="smallmono muted"> (from <%= l.meta.from %> to <%= l.meta.to %>)</span>
+                          <% } %>
+                        <% } else if (l.action === 'ADD') { %>
+                          Added to the <strong><%= l.listType %></strong> list.
+                        <% } else if (l.action === 'REMOVE') { %>
+                          Removed from the <strong><%= l.listType %></strong> list.
+                        <% } else if (l.action === 'IMPORT') { %>
+                          Imported drivers to <strong><%= l.listType %></strong>.
+                          <% if (l.meta) { %>
+                            <span class="smallmono muted"> (added <%= l.meta.added %>, skipped <%= l.meta.skipped %>)</span>
+                          <% } %>
+                        <% } else { %>
+                          —
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+
+            <hr style="border-color:var(--line)" />
+
+            <% if (allowClear) { %>
+            <!-- Clear DB -->
+            <div class="cardx dangerZone p-3">
+              <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <div>
+                  <div class="dangerTitle">Danger Zone</div>
+                  <div class="muted">
+                    Permanently deletes <strong>all drivers, queues, and logs</strong>. Cannot be undone.
+                    <span class="smallmono muted">Requires ALLOW_CLEAR=true</span>
+                  </div>
+                </div>
+
+                <form method="POST" action="/admin/clear" class="d-flex flex-wrap gap-2 align-items-center">
+                  <input
+                    name="confirm"
+                    class="form-control"
+                    placeholder="Type CLEAR"
+                    style="max-width:180px"
+                    required
+                  />
+                  <button class="btn btn-danger">Clear Database</button>
+                </form>
+              </div>
+            </div>
+            <% } %>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // Single add form routes to correct list endpoint
+    function submitAddDriver(e){
+      e.preventDefault();
+      const form = e.target;
+      const callsign = form.querySelector('input[name="callsign"]').value.trim();
+      const name = form.querySelector('input[name="name"]').value.trim();
+      const telephone = (form.querySelector('input[name="telephone"]')?.value || '').trim();
+      const list = form.querySelector('select[name="list"]').value;
+
+      if(!callsign || !name) return false;
+
+      const btn = document.getElementById('addBtn');
+      if (btn) btn.disabled = true;
+
+      const post = document.createElement('form');
+      post.method = 'POST';
+      post.action = '/add/' + list;
+
+      const c = document.createElement('input');
+      c.type='hidden'; c.name='callsign'; c.value=callsign;
+      const n = document.createElement('input');
+      n.type='hidden'; n.name='name'; n.value=name;
+
+      post.appendChild(c);
+      post.appendChild(n);
+
+      if (telephone) {
+        const t = document.createElement('input');
+        t.type='hidden'; t.name='telephone'; t.value=telephone;
+        post.appendChild(t);
+      }
+      document.body.appendChild(post);
+      post.submit();
+
+      return false;
+    }
+
+    // Smart refresh: pauses while typing or if add form is dirty
+    function userIsTypingOrFormDirty() {
+      const active = document.activeElement;
+      if (active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA')) {
+        return true;
+      }
+      const callsign = document.querySelector('#addDriverForm input[name="callsign"]');
+      const name = document.querySelector('#addDriverForm input[name="name"]');
+      if ((callsign && callsign.value.trim()) || (name && name.value.trim())) return true;
+      return false;
+    }
+// Autocab dropdown (optional)
+  (function(){
+    const enabled = <%= autocabSyncEnabled ? 'true' : 'false' %>;
+    if (!enabled) return;
+
+    const sel = document.getElementById('autocabSelect');
+    const status = document.getElementById('autocabStatus');
+    const refreshBtn = document.getElementById('autocabRefreshBtn');
+    const form = document.getElementById('addDriverForm');
+
+    async function load(force=false){
+      try {
+        status.textContent = 'Loading…';
+        const resp = await fetch('/api/autocab/drivers' + (force ? '?force=true' : ''));
+        const data = await resp.json();
+        if (!data.enabled) { status.textContent = 'Autocab sync disabled.'; return; }
+        if (data.error) { status.textContent = 'Autocab error: ' + data.error; }
+        const drivers = data.drivers || [];
+        sel.innerHTML = '<option value="">Select a driver…</option>' + drivers.map(d => {
+          const label = `${d.callsign} — ${d.name}${d.telephone ? ' — ' + d.telephone : ''}`;
+          const val = encodeURIComponent(JSON.stringify(d));
+          return `<option value="${val}">${label}</option>`;
+        }).join('');
+        status.textContent = drivers.length ? `${drivers.length} active drivers loaded.` : 'No drivers returned.';
+      } catch (e) {
+        status.textContent = 'Autocab load failed: ' + (e.message || e);
+      }
+    }
+
+    sel?.addEventListener('change', () => {
+      try {
+        if (!sel.value) return;
+        const d = JSON.parse(decodeURIComponent(sel.value));
+        form.querySelector('input[name="callsign"]').value = d.callsign || '';
+        form.querySelector('input[name="name"]').value = d.name || '';
+        form.querySelector('input[name="telephone"]').value = d.telephone || '';
+      } catch (e) {}
+    });
+
+    refreshBtn?.addEventListener('click', () => load(true));
+
+    load(false);
+  })();
+</script>
+
+
+<script>
+  // Preserve scroll position across refresh/redirects
+  function saveScroll() {
+    try { sessionStorage.setItem('scrollY', String(window.scrollY || 0)); } catch (e) {}
+  }
+  function restoreScroll() {
+    try {
+      const y = parseInt(sessionStorage.getItem('scrollY') || '0', 10);
+      if (!isNaN(y) && y > 0) window.scrollTo(0, y);
+    } catch (e) {}
+  }
+  window.addEventListener('beforeunload', saveScroll);
+
+  // Save scroll on any form submit so after redirect user stays where they were
+  document.addEventListener('submit', function(){
+    saveScroll();
+  }, true);
+
+  window.addEventListener('load', restoreScroll);
+</script>
+</body>
+
+</html>
